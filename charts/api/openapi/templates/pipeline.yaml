@@ -8,10 +8,6 @@ spec:
     - {name: git-url, type: string, default: {{ .Values.repository | quote }}}
     - {name: git-revision, type: string, default: {{ .Values.revision | quote }}}
     - {name: release-version, type: string, default: ""}
-  results:
-    - name: contract-git-version
-      description: Git SHA published as the Registry version on a successful run.
-      value: $(tasks.clone.results.COMMIT)
   workspaces: [{name: source}]
   tasks:
     - name: clone

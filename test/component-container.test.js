@@ -197,3 +197,23 @@ test('developer charts use shared Tasks instead of defining their own', () => {
     YAML.stringify(rendered.filter(resource => resource.kind === 'Task')));
   assert.equal(hasInlineTaskSpec(rendered), false);
 });
+
+test.each(['push', 'create'])('Component release webhook handles %s events', event => {
+  const values = buildValues();
+  if (event === 'create') values.build.webhook.releaseEvent = event;
+  const listener = resource(render('charts/component/container', values), 'EventListener');
+  const trigger = name => listener.spec.triggers.find(t => t.name === name).interceptors[0].params;
+  const [filter, overlays] = trigger('release-tag');
+  assert.match(trigger('main')[0].value, /refs\/heads\/main/);
+  if (event === 'create') {
+    assert.match(filter.value, /body.ref_type == 'tag'/);
+    assert.match(filter.value, /has\(body.sha\)/);
+    assert.doesNotMatch(filter.value, /body.after/);
+    assert.equal(overlays.value[0].expression, "'refs/tags/' + body.ref");
+    assert.equal(overlays.value[1].expression, 'body.ref');
+  } else {
+    assert.match(filter.value, /refs\/tags\//);
+    assert.match(filter.value, /body.after != '0{40}'/);
+    assert.equal(overlays.value[0].expression, 'body.ref');
+  }
+});

@@ -76,7 +76,6 @@ checks.
 - [Platform requirements](docs/platform-requirements.md) — required controllers, Tasks,
   credentials, access, and readiness checks
 - [Individual chart guides](charts/) — chart-specific behavior and values
-- [Deferred delivery enhancements](docs/deferred-delivery-enhancements.md)
 
 ## Repository Structure
 

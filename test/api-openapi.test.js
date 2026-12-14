@@ -9,9 +9,6 @@ test('API chart wires validation and distinct immutable publication paths', () =
   const resources = render('charts/api/openapi', values);
 
   const pipeline = resource(resources, 'Pipeline', 'orders-api');
-  assert.deepEqual(pipeline.spec.results.map(({name, value}) => ({name, value})), [{
-    name: 'contract-git-version', value: '$(tasks.clone.results.COMMIT)',
-  }]);
   const listener = resource(resources, 'EventListener', 'orders-api');
   assert.deepEqual(new Set(listener.spec.triggers.map(trigger => trigger.name)),
     new Set(['main', 'release-tag']));

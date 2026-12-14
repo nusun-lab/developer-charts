@@ -42,8 +42,8 @@ values never appear in Pipeline YAML.
 | Tag deletion or unsupported tag | None | Ignored |
 
 OpenAPI `info.version` remains contract metadata and does not choose the Registry version.
-On a successful PipelineRun, `status.results` contains `contract-git-version` with the exact
-commit SHA published in Apicurio. Tagged runs also publish their human release version.
+After the PipelineRun succeeds, verify the published version in Apicurio using the
+`COMMIT` result of its clone TaskRun. Tagged runs also publish their human release version.
 
 ## Reconciliation entry points
 
