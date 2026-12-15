@@ -37,7 +37,12 @@ payloads, while main-branch builds still use push payloads. Existing values keep
 
 To verify a default development rollout, read the `COMMIT` result from the clone TaskRun and
 `IMAGE_DIGEST` from the build-and-push TaskRun of the same successful PipelineRun. Compare that
-digest with the ready Pod's image ID before testing the admitted Route.
+digest with the ready Pod's image ID before testing the admitted Route. Follow the Route to its
+Service and confirm the selected endpoints serve the intended revision. Pod readiness and Route
+admission can precede successful external requests. Probe a known read-only operation over HTTPS
+and check its expected status and media type before issuing writes. If the router returns HTML
+with a 503, check the endpoints and retry the read. Verify the state of any earlier write before
+repeating it.
 
 The Pipeline resolves Operator-managed `git-clone` and `buildah` Tasks from
 `openshift-pipelines`; generic platform Tasks such as `maven`, `nodejs`, and the tag guard live in
