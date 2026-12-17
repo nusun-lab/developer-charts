@@ -34,7 +34,7 @@ Domain environment
 | `component/container` | Build, release, promote, and run Container Components | [README](charts/component/container/README.md) |
 | `resource/postgresql` | Reconcile a Crunchy PostgreSQL Resource | [README](charts/resource/postgresql/README.md) |
 
-All charts in the first repository release use version `1.0.0`. Installations select an exact
+All five charts in this candidate use version `1.1.0`. Installations select an exact
 compatible tag. Repository compatibility is declared in
 `release.yaml`, independently of the other CF-IDP repositories. See
 [Release and compatibility](docs/release-versioning.md).
@@ -90,6 +90,29 @@ checks.
 | `test/` | Rendered contract tests and fixtures |
 
 Each chart includes a `values.schema.json` and a local README for its public values and behavior.
+
+## Upgrade to 1.1.0
+
+After release, select `v1.1.0` for both the developer-charts dependency and
+the platform chart source. Verify the reconciled ApplicationSets use that
+revision. Existing GitHub tenants keep their push-based triggers and the
+default restart Task. Earlier templates continue to work with these defaults.
+
+For Gitea, use [software-templates 1.1.0](https://github.com/contract-first-idp/software-templates/pull/73)
+for new workloads. To upgrade existing workloads, subscribe the API and
+Component repository hooks to both `push` and `create` and review these
+values in the System repository before enabling tag delivery.
+
+| Workload | Value | Default | Gitea |
+| --- | --- | --- | --- |
+| API | `webhook.releaseEvent` | `push` | `create` |
+| Component | `build.webhook.releaseEvent` | `push` | `create` |
+
+Check the live EventListener, a main push and a release tag. A main push
+still starts development work. A Gitea tag creation should trigger exactly
+one release using the tag name. A branch creation should start no release.
+Restore the previous event selection and hook configuration together on
+rollback. Review any custom Task placement before reverting the chart pin.
 
 ### OpenShift CLI for restarting a development workload
 

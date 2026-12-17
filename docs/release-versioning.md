@@ -4,7 +4,7 @@
 resource contracts. It consumes the platform contract through root `release.yaml`:
 
 ```yaml
-version: 1.0.0
+version: 1.1.0
 requires:
   platformComponents: ">=1.0.0 <2.0.0"
 ```
