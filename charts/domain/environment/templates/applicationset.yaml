@@ -101,6 +101,7 @@ spec:
                 sccClusterRoleName: {{ $.Values.spec.platform.build.sccClusterRoleName }}
                 deploymentUpdate:
                   strategy: {{ $.Values.spec.platform.build.deploymentUpdate.strategy }}
+                  clientTaskNamespace: {{ $.Values.spec.platform.build.deploymentUpdate.clientTaskNamespace | default "openshift-pipelines" | quote }}
         - repoURL: {{ $tenantDomainRepository }}
           targetRevision: main
           ref: domain

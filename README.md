@@ -90,3 +90,18 @@ checks.
 | `test/` | Rendered contract tests and fixtures |
 
 Each chart includes a `values.schema.json` and a local README for its public values and behavior.
+
+### OpenShift CLI for restarting a development workload
+
+Before the first Component build, inspect the `openshift-client` Task in
+`openshift-pipelines`. Some installations reference the internal OpenShift
+registry even when that registry is disabled. In that case publishing the image
+can succeed while the restart Task fails to pull its CLI image.
+
+An administrator can install an equivalent `openshift-client` Task with a
+pullable CLI image in a trusted namespace and set
+`spec.platform.build.deploymentUpdate.clientTaskNamespace` on the platform
+target to that namespace. The cluster resolver must be able to read the Task.
+Keep the `SCRIPT` parameter and the build service account's deployment access.
+The default remains `openshift-pipelines`. Other Tasks and release tags are
+unaffected. Check the new TaskRun's image, the rollout and the ready pod.

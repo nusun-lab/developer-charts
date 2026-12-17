@@ -104,7 +104,7 @@ spec:
         params:
           - {name: kind, value: task}
           - {name: name, value: openshift-client}
-          - {name: namespace, value: openshift-pipelines}
+          - {name: namespace, value: {{ .Values.build.deploymentUpdate.clientTaskNamespace | default "openshift-pipelines" | quote }}}
       params:
         - name: SCRIPT
           value: |

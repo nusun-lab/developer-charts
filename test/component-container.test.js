@@ -238,3 +238,25 @@ test.each(['push', 'create'])('Component release webhook handles %s events', eve
     assert.equal(overlays.value[0].expression, 'body.ref');
   }
 });
+
+test('a platform can select a compatible restart Task without replacing the other Tasks', () => {
+  const target = fixture('split-scm.yaml');
+  const ns = 'platform-cli';
+  target.spec.platform.build.deploymentUpdate.clientTaskNamespace = ns;
+  const domain = render('charts/domain/environment', target);
+  const systemValues = domain.find(r => r.kind === 'ApplicationSet')
+    .spec.template.spec.sources[0].helm.valuesObject;
+  const system = fixture('nonstandard-lifecycle.yaml');
+  system.build.deploymentUpdate = systemValues.build.deploymentUpdate;
+  const component = render('charts/system/environment', system)
+    .find(r => r.kind === 'ApplicationSet' && r.metadata.name.endsWith('-components'));
+  const values = buildValues();
+  values.build.deploymentUpdate =
+    component.spec.template.spec.sources[0].helm.valuesObject.build.deploymentUpdate;
+  const pipeline = resource(render('charts/component/container', values), 'Pipeline', 'checkout');
+  const task = name => pipeline.spec.tasks.find(t => t.name === name);
+  assert.deepEqual(resolvedTask(task('restart-runtime')), {
+    kind: 'task', name: 'openshift-client', namespace: ns,
+  });
+  assert.equal(resolvedTask(task('clone')).namespace, 'openshift-pipelines');
+});

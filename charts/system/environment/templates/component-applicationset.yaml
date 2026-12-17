@@ -62,6 +62,7 @@ spec:
                 registryPushSecretName: {{ .Values.registry.credentials.destinationPushSecretName }}
                 deploymentUpdate:
                   strategy: {{ .Values.build.deploymentUpdate.strategy }}
+                  clientTaskNamespace: {{ .Values.build.deploymentUpdate.clientTaskNamespace | default "openshift-pipelines" | quote }}
               promotion:
                 pipelineName: promote-image
                 serviceAccountName: image-promoter
