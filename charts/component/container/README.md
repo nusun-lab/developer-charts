@@ -35,14 +35,30 @@ GitHub uses tag push payloads. Values generated for Gitea set `build.webhook.rel
 for a webhook subscribed to push and create. The release trigger then handles only tag creation
 payloads, while main-branch builds still use push payloads. Existing values keep the push default.
 
-To verify a default development rollout, read the `COMMIT` result from the clone TaskRun and
-`IMAGE_DIGEST` from the build-and-push TaskRun of the same successful PipelineRun. Compare that
-digest with the ready Pod's image ID before testing the admitted Route. Follow the Route to its
-Service and confirm the selected endpoints serve the intended revision. Pod readiness and Route
-admission can precede successful external requests. Probe a known read-only operation over HTTPS
-and check its expected status and media type before issuing writes. If the router returns HTML
-with a 503, check the endpoints and retry the read. Verify the state of any earlier write before
-repeating it.
+### Verify a development rollout
+
+Set `NS` to the build namespace, `RUN` to the Component PipelineRun name and `COMPONENT`
+to the Component name. Inspect one successful main build at a time and save its
+results before the cluster prunes the TaskRuns.
+
+```bash
+oc -n "$NS" get taskruns.tekton.dev -l "tekton.dev/pipelineRun=$RUN" \
+  -o 'custom-columns=TASK:.metadata.labels.tekton\.dev/pipelineTask,NAME:.metadata.name,RESULTS:.status.results'
+oc -n "$NS" get pods -l "app.kubernetes.io/name=$COMPONENT" \
+  -o 'custom-columns=POD:.metadata.name,READY:.status.containerStatuses[*].ready,IMAGE:.status.containerStatuses[*].imageID'
+```
+
+1. Match the `clone` TaskRun's `COMMIT` to the integrated Component revision. Check
+   `build-and-push` for `IMAGE_DIGEST` in that same run. The contract SHA belongs to
+   a separate API publication. A merged PR can still have a pending or failed build.
+2. The default `publish-latest` task copies the commit image to `latest`. The Deployment
+   may still name that tag across multiple releases. Compare the ready application
+   container's image ID with the expected digest. During a rollout check again after
+   the new pods become ready. An earlier starter can still serve mock responses.
+3. If a Route is enabled, follow its Service and check the ready endpoints. Probe a known
+   read-only operation over HTTPS and check its status, media type and body. If the router
+   returns HTML with a 503, check the endpoints and retry the read. Verify the state of
+   any earlier write before repeating it.
 
 The Pipeline resolves Operator-managed `git-clone` and `buildah` Tasks from
 `openshift-pipelines`; generic platform Tasks such as `maven`, `nodejs`, and the tag guard live in

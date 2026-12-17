@@ -22,9 +22,14 @@ test('API chart wires validation and distinct immutable publication paths', () =
   assert.ok(tasks.get('publish-release-version').runAfter.includes('publish-git-version'));
   assert.ok(tasks.get('microcks-import').runAfter.includes('spectral'));
 
-  for (const task of [tasks.get('publish-git-version'), tasks.get('publish-release-version')]) {
-    const goals = task.params.find(param => param.name === 'GOALS').value;
+  for (const [name, version] of [
+    ['publish-git-version', '$(tasks.clone.results.COMMIT)'],
+    ['publish-release-version', '$(params.release-version)'],
+  ]) {
+    const goals = tasks.get(name).params.find(param => param.name === 'GOALS').value;
     assert.ok(goals.some(goal => goal.includes('apicurio-registry-maven-plugin')));
+    assert.deepEqual(goals.filter(goal => goal.startsWith('-Dregistry.version=')),
+      [`-Dregistry.version=${version}`]);
   }
   assert.equal(pipeline.spec.tasks.some(task => task.taskSpec), false);
   assert.equal(resources.some(item => item.kind === 'Secret'), false);

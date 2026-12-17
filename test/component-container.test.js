@@ -100,6 +100,27 @@ test.each([
   assert.equal(container.readinessProbe.httpGet.port, healthPort);
 });
 
+test('development build publishes the clone revision and routes to the selected pods', () => {
+  const resources = render('charts/component/container', buildValues());
+  const tasks = resource(resources, 'Pipeline', 'checkout').spec.tasks;
+  const build = tasks.find(task => task.name === 'build-and-push');
+  const latest = tasks.find(task => task.name === 'publish-latest');
+  const image = '$(params.image-repository):git-$(tasks.clone.results.COMMIT)';
+  assert.equal(build.params.find(param => param.name === 'IMAGE').value, image);
+  assert.deepEqual(latest.runAfter, [build.name]);
+  const copy = Object.fromEntries(latest.params.map(param => [param.name, param.value]));
+  assert.equal(copy.SOURCE_IMAGE_URL, 'docker://' + image);
+  assert.equal(copy.DESTINATION_IMAGE_URL, 'docker://$(params.image-repository):latest');
+
+  const route = resource(resources, 'Route', 'checkout').spec;
+  const service = resource(resources, 'Service', route.to.name).spec;
+  const pod = resource(resources, 'Deployment', 'checkout').spec.template;
+  assert.deepEqual(service.selector, {'app.kubernetes.io/name': 'checkout'});
+  assert.equal(pod.metadata.labels['app.kubernetes.io/name'], 'checkout');
+  const port = service.ports.find(item => item.name === route.port.targetPort);
+  assert.ok(pod.spec.containers[0].ports.some(item => item.name === port.targetPort));
+});
+
 test('container chart renders shared delivery capabilities and runtime contracts', () => {
   const values = buildValues();
   lint('charts/component/container', values);

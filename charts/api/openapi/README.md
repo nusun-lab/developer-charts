@@ -42,8 +42,25 @@ values never appear in Pipeline YAML.
 | Tag deletion or unsupported tag | None | Ignored |
 
 OpenAPI `info.version` remains contract metadata and does not choose the Registry version.
-After the PipelineRun succeeds, verify the published version in Apicurio using the
-`COMMIT` result of its clone TaskRun. Tagged runs also publish their human release version.
+After the PipelineRun succeeds, find its `clone` TaskRun in the build namespace. The
+`clone-spectral-rules` task checks out a different repository. For example, with `NS` set
+to the namespace and `RUN` to the publication PipelineRun name, read the source commit
+from the Tekton v1 results.
+
+```bash
+oc -n "$NS" get taskruns.tekton.dev \
+  -l "tekton.dev/pipelineRun=$RUN,tekton.dev/pipelineTask=clone" \
+  -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.results[?(@.name=="COMMIT")].value}{"\n"}{end}'
+```
+
+Record the successful attempt before TaskRun retention expires. An empty result can also
+mean the run has been pruned. The `publish-git-version` task passes this SHA to Maven as
+`-Dregistry.version`. Tagged runs also publish their human release version. To check a
+specific publication, read the Registry group and artifact from the API repository's
+`catalog-info.yaml` annotations and request
+`<registry-v3-base>/groups/<group>/artifacts/<artifact>/versions/<COMMIT>/content`.
+Compare the response with `specification.yaml` at that commit. A successful catalog
+lookup alone cannot confirm publication.
 
 ## Reconciliation entry points
 
